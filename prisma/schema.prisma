@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("FRONT_DESK")
+  createdAt DateTime @default(now())
+
+  payments   Payment[]
+  checkIns   CheckIn[]
+  shopSales  ShopSale[]
+}
+
+model Athlete {
+  id             String    @id @default(cuid())
+  memberId       String    @unique
+  nameMn         String
+  nameLatin      String?
+  registerNumber String?
+  dateOfBirth    DateTime?
+  gender         String?
+  phone          String
+  email          String?
+  district       String?
+  khoroo         String?
+  emergencyName  String?
+  emergencyPhone String?
+  emergencyRel   String?
+  height         Float?
+  weight         Float?
+  bloodType      String?
+  medicalNotes   String?
+  experience     String?
+  disciplines    String?
+  photoUrl       String?
+  waiverSigned   Boolean   @default(false)
+  status         String    @default("PENDING")
+  isCompetitor   Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  subscription Subscription?
+  payments     Payment[]
+  checkIns     CheckIn[]
+  fightRecords FightRecord[]
+  eventFights  EventFight[]
+}
+
+model Plan {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  cycle       String   @default("MONTHLY")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  athleteId String   @unique
+  planId    String
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("ACTIVE")
+  freezeNote String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  athlete Athlete @relation(fields: [athleteId], references: [id])
+  plan    Plan    @relation(fields: [planId], references: [id])
+}
+
+model Payment {
+  id         String   @id @default(cuid())
+  athleteId  String
+  amount     Float
+  date       DateTime @default(now())
+  method     String
+  reference  String?
+  notes      String?
+  recordedBy String
+  createdAt  DateTime @default(now())
+
+  athlete        Athlete @relation(fields: [athleteId], references: [id])
+  recordedByUser User    @relation(fields: [recordedBy], references: [id])
+}
+
+model ClassSchedule {
+  id         String  @id @default(cuid())
+  dayOfWeek  Int
+  time       String?
+  discipline String?
+  coachName  String?
+  isOpenMat  Boolean @default(false)
+  capacity   Int     @default(30)
+  isActive   Boolean @default(true)
+
+  sessions ClassSession[]
+}
+
+model ClassSession {
+  id         String   @id @default(cuid())
+  scheduleId String
+  date       DateTime
+  coachName  String?
+  createdAt  DateTime @default(now())
+
+  schedule ClassSchedule @relation(fields: [scheduleId], references: [id])
+  checkIns CheckIn[]
+}
+
+model CheckIn {
+  id         String       @id @default(cuid())
+  athleteId  String
+  sessionId  String?
+  checkedAt  DateTime     @default(now())
+  method     String       @default("MANUAL")
+  recordedBy String?
+  flagged    Boolean      @default(false)
+  flagReason String?
+
+  athlete Athlete       @relation(fields: [athleteId], references: [id])
+  session ClassSession? @relation(fields: [sessionId], references: [id])
+  staff   User?         @relation(fields: [recordedBy], references: [id])
+}
+
+model FightRecord {
+  id          String    @id @default(cuid())
+  athleteId   String
+  weightClass Float?
+  opponent    String?
+  eventName   String?
+  fightDate   DateTime?
+  result      String?
+  method      String?
+  round       Int?
+  timeInRound String?
+  notes       String?
+  isUpcoming  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+
+  athlete Athlete @relation(fields: [athleteId], references: [id])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  name        String
+  date        DateTime
+  location    String?
+  description String?
+  createdAt   DateTime @default(now())
+
+  fights EventFight[]
+}
+
+model EventFight {
+  id          String  @id @default(cuid())
+  eventId     String
+  athleteId   String
+  weightClass Float?
+  opponent    String
+  result      String? // W, L, D, NC — null = 예정
+  method      String? // KO, TKO, SUB, DECISION, NC
+  round       Int?
+  timeInRound String?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  event   Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  athlete Athlete @relation(fields: [athleteId], references: [id])
+}
+
+model ShopProduct {
+  id        String   @id @default(cuid())
+  name      String
+  category  String?
+  price     Float
+  stock     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  saleItems ShopSaleItem[]
+}
+
+model ShopSale {
+  id         String   @id @default(cuid())
+  athleteId  String?
+  guestName  String?
+  total      Float
+  method     String
+  recordedBy String
+  createdAt  DateTime @default(now())
+
+  staff User          @relation(fields: [recordedBy], references: [id])
+  items ShopSaleItem[]
+}
+
+model ShopSaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  productId String?
+  name      String
+  price     Float
+  quantity  Int
+
+  sale    ShopSale     @relation(fields: [saleId], references: [id])
+  product ShopProduct? @relation(fields: [productId], references: [id])
+}
